@@ -2135,7 +2135,8 @@
     }
 
     .analyticsGrid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 1rem;
     }
 
     .cardsGrid {
@@ -2157,6 +2158,16 @@
 
     .headerButtons {
         flex-wrap: wrap;
+        width: 100%;
+        gap: 0.5rem;
+    }
+    
+    .headerButtons > button {
+        flex: 1;
+        min-width: calc(50% - 0.5rem);
+        justify-content: center;
+        padding: 0.6rem 0.5rem;
+        font-size: 0.85rem;
     }
 
     .filterBar {
@@ -2170,7 +2181,7 @@
     }
 
     .table {
-        min-width: 500px;
+        min-width: 800px; /* Increased to accommodate CO columns */
     }
 
     .table th {

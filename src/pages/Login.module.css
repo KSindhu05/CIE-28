@@ -220,7 +220,16 @@
   text-align: center;
   white-space: normal;
   overflow-wrap: break-word;
-  word-break: break-variant;
+  word-break: normal;
+}
+
+@media (max-width: 480px) {
+  .collegeName {
+    font-size: 1.15rem;
+  }
+  .polytechnicText {
+    font-size: 1rem;
+  }
 }
 
 .whiteText {
@@ -258,6 +267,15 @@
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+
+@media (max-width: 480px) {
+  .iaText {
+    font-size: 2rem;
+  }
+  .managementText {
+    font-size: 0.7rem;
+  }
 }
 
 .managementText {

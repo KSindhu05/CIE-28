@@ -78,9 +78,15 @@
 /* Metrics Grid - Overview */
 .metricsGrid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 1.5rem;
     margin-bottom: 2.5rem;
+}
+
+@media (max-width: 480px) {
+    .metricsGrid {
+        grid-template-columns: 1fr;
+    }
 }
 
 .glassCard {
@@ -155,6 +161,12 @@
     grid-template-columns: 2fr 1fr;
     gap: 1.5rem;
     margin-bottom: 2.5rem;
+}
+
+@media (max-width: 1024px) {
+    .chartsRow {
+        grid-template-columns: 1fr;
+    }
 }
 
 .chartContainer {
