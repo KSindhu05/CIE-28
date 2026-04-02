@@ -63,6 +63,12 @@ public class MarksController {
         return marksService.getMarksByStudentUsername(username);
     }
 
+    @GetMapping("/comarks/subject/{subjectId}")
+    @PreAuthorize("hasRole('FACULTY') or hasRole('HOD') or hasRole('PRINCIPAL')")
+    public List<com.example.ia.entity.CoMark> getCoMarksBySubject(@PathVariable Long subjectId) {
+        return marksService.getCoMarksBySubject(subjectId);
+    }
+
     @GetMapping("/student/{studentId}")
     @PreAuthorize("hasRole('FACULTY') or hasRole('HOD') or hasRole('PRINCIPAL')")
     public List<CieMark> getMarksByStudent(@PathVariable Long studentId) {
@@ -132,7 +138,7 @@ public class MarksController {
             }
         }
 
-        marksService.updateBatchMarks(marksToSave, isHod, username);
+        marksService.updateBatchMarks(marksToSave, markDtos, isHod, username);
         return ResponseEntity.ok(new MessageResponse("Marks updated successfully"));
     }
 

@@ -106,7 +106,7 @@ const DebouncedInput = ({ value, onChange, max, style, className, disabled, onFo
     );
 };
 
-const FacultyStudentRow = React.memo(({ student, index, marks, selectedCieType, setSelectedCieType, styles, handleMarkChange, cieLockStatus, calculateAverage, subjectRole }) => {
+const FacultyStudentRow = React.memo(({ student, index, marks, selectedCieType, setSelectedCieType, styles, handleMarkChange, cieLockStatus, calculateAverage, subjectRole, courseOutcomes, coMarksConfig, setCoMarksConfig }) => {
     const sMarks = marks || {};
     const ia1Mark = sMarks['CIE1'] || {};
 
@@ -145,11 +145,89 @@ const FacultyStudentRow = React.memo(({ student, index, marks, selectedCieType, 
         );
     };
 
+    const getCOsForCie = (cieKey) => (courseOutcomes || []).filter(co => co.cieType === cieKey.toUpperCase());
+
+    const handleCoMarkChange = (coId, maxMarks, cieKey, value) => {
+        let numValue = value;
+        if (value === 'A' || value === 'AB' || value === 'Ab') numValue = -2.0;
+        else if (value === '') numValue = '';
+        else {
+            const parsed = parseInt(value, 10);
+            if (!isNaN(parsed)) numValue = parsed;
+        }
+
+        if (typeof numValue === 'number' && numValue !== -2.0) {
+            if (numValue < 0) numValue = 0;
+            if (numValue > maxMarks) numValue = maxMarks;
+        }
+
+        const cieCOs = getCOsForCie(cieKey);
+
+        setCoMarksConfig(prev => {
+            const studentConfig = { ...(prev[student.id] || {}) };
+            if (numValue === '') delete studentConfig[coId];
+            else studentConfig[coId] = numValue;
+
+            const updatedConfig = { ...prev, [student.id]: studentConfig };
+
+            // Auto-calculate total and trigger handleMarkChange
+            let total = 0;
+            let hasEntry = false;
+            let isAbsent = false;
+
+            cieCOs.forEach(co => {
+                const val = (co.id === coId) ? numValue : studentConfig[co.id];
+                if (val !== undefined && val !== '') {
+                    hasEntry = true;
+                    if (val === -2.0) isAbsent = true;
+                    else total += val;
+                }
+            });
+
+            // Prevent going over 50 (or max)
+            if (total > 50) total = 50;
+
+            if (isAbsent && total === 0) {
+                handleMarkChange(student.id, cieKey.toLowerCase(), 'AB');
+            } else if (hasEntry) {
+                handleMarkChange(student.id, cieKey.toLowerCase(), Math.round(total).toString());
+            } else {
+                handleMarkChange(student.id, cieKey.toLowerCase(), '');
+            }
+
+            return updatedConfig;
+        });
+    };
+
+    const renderCOCells = (cieKey, valCIE, lockStatus) => {
+        const cos = getCOsForCie(cieKey);
+        if (cos.length === 0) return null;
+        const isVisible = [cieKey.toLowerCase(), 'all'].includes(selectedCieType);
+        if (!isVisible) return null;
+        return cos.map(co => (
+            <td key={co.id} style={{ background: '#fef3c7' }}>
+                <DebouncedInput
+                    className={styles.markInput}
+                    value={coMarksConfig && coMarksConfig[student.id] && coMarksConfig[student.id][co.id] !== undefined ? coMarksConfig[student.id][co.id] : ''}
+                    onChange={(newVal) => handleCoMarkChange(co.id, co.maxMarks, cieKey, newVal)}
+                    max={co.maxMarks}
+                    disabled={lockStatus && (valCIE !== '' && valCIE !== null)}
+                    style={{ border: '1px solid #fde68a' }}
+                />
+            </td>
+        ));
+    };
+
+    const hasCOsForCie = (cieKey) => getCOsForCie(cieKey).length > 0;
+
     return (
         <tr key={student.id}>
             <td>{index + 1}</td>
             <td style={{ whiteSpace: 'nowrap' }}>{student.rollNo || student.regNo}</td>
             <td style={{ whiteSpace: 'nowrap' }}>{student.name}</td>
+            
+            {/* CIE 1 */}
+            {renderCOCells('CIE1', valCIE1, cieLockStatus.cie1)}
             <td style={['cie1', 'all'].includes(selectedCieType) ? { background: '#eff6ff' } : {}}>
                 <DebouncedInput
                     className={styles.markInput}
@@ -157,11 +235,14 @@ const FacultyStudentRow = React.memo(({ student, index, marks, selectedCieType, 
                     onChange={(newVal) => handleMarkChange(student.id, 'cie1', newVal)}
                     onFocus={() => { if (selectedCieType !== 'all') setSelectedCieType('cie1') }}
                     max={50}
-                    disabled={(cieLockStatus.cie1 && (valCIE1 !== '' && valCIE1 !== null)) || subjectRole?.toUpperCase() === 'LAB'}
-                    style={(cieLockStatus.cie1 && (valCIE1 !== '' && valCIE1 !== null)) || subjectRole?.toUpperCase() === 'LAB' ? { background: '#e5e7eb', cursor: 'not-allowed' } : {}}
+                    disabled={(cieLockStatus.cie1 && (valCIE1 !== '' && valCIE1 !== null)) || subjectRole?.toUpperCase() === 'LAB' || hasCOsForCie('CIE1')}
+                    style={(cieLockStatus.cie1 && (valCIE1 !== '' && valCIE1 !== null)) || subjectRole?.toUpperCase() === 'LAB' || hasCOsForCie('CIE1') ? { background: '#e5e7eb', cursor: 'not-allowed' } : {}}
                 />
             </td>
             {renderAttendanceCell('cie1')}
+            
+            {/* CIE 2 */}
+            {renderCOCells('CIE2', valCIE2, cieLockStatus.cie2)}
             <td style={['cie2', 'all'].includes(selectedCieType) ? { background: '#eff6ff' } : {}}>
                 <DebouncedInput
                     className={styles.markInput}
@@ -169,11 +250,14 @@ const FacultyStudentRow = React.memo(({ student, index, marks, selectedCieType, 
                     onChange={(newVal) => handleMarkChange(student.id, 'cie2', newVal)}
                     onFocus={() => { if (selectedCieType !== 'all') setSelectedCieType('cie2') }}
                     max={50}
-                    disabled={(cieLockStatus.cie2 && (valCIE2 !== '' && valCIE2 !== null)) || subjectRole?.toUpperCase() === 'THEORY'}
-                    style={(cieLockStatus.cie2 && (valCIE2 !== '' && valCIE2 !== null)) || subjectRole?.toUpperCase() === 'THEORY' ? { background: '#e5e7eb', cursor: 'not-allowed' } : {}}
+                    disabled={(cieLockStatus.cie2 && (valCIE2 !== '' && valCIE2 !== null)) || subjectRole?.toUpperCase() === 'THEORY' || hasCOsForCie('CIE2')}
+                    style={(cieLockStatus.cie2 && (valCIE2 !== '' && valCIE2 !== null)) || subjectRole?.toUpperCase() === 'THEORY' || hasCOsForCie('CIE2') ? { background: '#e5e7eb', cursor: 'not-allowed' } : {}}
                 />
             </td>
             {renderAttendanceCell('cie2')}
+            
+            {/* CIE 3 */}
+            {renderCOCells('CIE3', valCIE3, cieLockStatus.cie3)}
             <td style={['cie3', 'all'].includes(selectedCieType) ? { background: '#eff6ff' } : {}}>
                 <DebouncedInput
                     className={styles.markInput}
@@ -181,11 +265,14 @@ const FacultyStudentRow = React.memo(({ student, index, marks, selectedCieType, 
                     onChange={(newVal) => handleMarkChange(student.id, 'cie3', newVal)}
                     onFocus={() => { if (selectedCieType !== 'all') setSelectedCieType('cie3') }}
                     max={50}
-                    disabled={(cieLockStatus.cie3 && (valCIE3 !== '' && valCIE3 !== null)) || subjectRole?.toUpperCase() === 'LAB'}
-                    style={(cieLockStatus.cie3 && (valCIE3 !== '' && valCIE3 !== null)) || subjectRole?.toUpperCase() === 'LAB' ? { background: '#e5e7eb', cursor: 'not-allowed' } : {}}
+                    disabled={(cieLockStatus.cie3 && (valCIE3 !== '' && valCIE3 !== null)) || subjectRole?.toUpperCase() === 'LAB' || hasCOsForCie('CIE3')}
+                    style={(cieLockStatus.cie3 && (valCIE3 !== '' && valCIE3 !== null)) || subjectRole?.toUpperCase() === 'LAB' || hasCOsForCie('CIE3') ? { background: '#e5e7eb', cursor: 'not-allowed' } : {}}
                 />
             </td>
             {renderAttendanceCell('cie3')}
+            
+            {/* CIE 4 */}
+            {renderCOCells('CIE4', valCIE4, cieLockStatus.cie4)}
             <td style={['cie4', 'all'].includes(selectedCieType) ? { background: '#eff6ff' } : {}}>
                 <DebouncedInput
                     className={styles.markInput}
@@ -193,11 +280,14 @@ const FacultyStudentRow = React.memo(({ student, index, marks, selectedCieType, 
                     onChange={(newVal) => handleMarkChange(student.id, 'cie4', newVal)}
                     onFocus={() => { if (selectedCieType !== 'all') setSelectedCieType('cie4') }}
                     max={50}
-                    disabled={(cieLockStatus.cie4 && (valCIE4 !== '' && valCIE4 !== null)) || subjectRole?.toUpperCase() === 'THEORY'}
-                    style={(cieLockStatus.cie4 && (valCIE4 !== '' && valCIE4 !== null)) || subjectRole?.toUpperCase() === 'THEORY' ? { background: '#e5e7eb', cursor: 'not-allowed' } : {}}
+                    disabled={(cieLockStatus.cie4 && (valCIE4 !== '' && valCIE4 !== null)) || subjectRole?.toUpperCase() === 'THEORY' || hasCOsForCie('CIE4')}
+                    style={(cieLockStatus.cie4 && (valCIE4 !== '' && valCIE4 !== null)) || subjectRole?.toUpperCase() === 'THEORY' || hasCOsForCie('CIE4') ? { background: '#e5e7eb', cursor: 'not-allowed' } : {}}
                 />
             </td>
             {renderAttendanceCell('cie4')}
+            
+            {/* CIE 5 */}
+            {renderCOCells('CIE5', valCIE5, cieLockStatus.cie5)}
             <td style={['cie5', 'all'].includes(selectedCieType) ? { background: '#eff6ff' } : {}}>
                 <DebouncedInput
                     className={styles.markInput}
@@ -205,8 +295,8 @@ const FacultyStudentRow = React.memo(({ student, index, marks, selectedCieType, 
                     onChange={(newVal) => handleMarkChange(student.id, 'cie5', newVal)}
                     onFocus={() => { if (selectedCieType !== 'all') setSelectedCieType('cie5') }}
                     max={50}
-                    disabled={(cieLockStatus.cie5 && (valCIE5 !== '' && valCIE5 !== null))}
-                    style={(cieLockStatus.cie5 && (valCIE5 !== '' && valCIE5 !== null)) ? { background: '#e5e7eb', cursor: 'not-allowed' } : {}}
+                    disabled={(cieLockStatus.cie5 && (valCIE5 !== '' && valCIE5 !== null)) || hasCOsForCie('CIE5')}
+                    style={(cieLockStatus.cie5 && (valCIE5 !== '' && valCIE5 !== null)) || hasCOsForCie('CIE5') ? { background: '#e5e7eb', cursor: 'not-allowed' } : {}}
                 />
             </td>
             {renderAttendanceCell('cie5')}
@@ -325,6 +415,13 @@ const FacultyDashboard = () => {
     const [selectedOverviewDept, setSelectedOverviewDept] = useState(null); // New state for Dept selection in Overview
     const [selectedCieType, setSelectedCieType] = useState('cie1'); // Which CIE is currently selected for attendance entry
     const [marks, setMarks] = useState({}); // Map { studentId: { co1: val... } }
+    
+    // --- Course Outcomes State ---
+    const [showCoModal, setShowCoModal] = useState(false);
+    const [courseOutcomes, setCourseOutcomes] = useState([]);
+    const [coMarksConfig, setCoMarksConfig] = useState({}); // { studentId: { coId: score } }
+    const [coForm, setCoForm] = useState({ name: '', maxMarks: 50, targetMarks: 20 });
+
 
     const handleMarkChange = (studentId, field, value) => {
         setMarks(prev => {
@@ -1213,6 +1310,30 @@ const FacultyDashboard = () => {
                 // Create a set of valid student IDs for filtering
                 const validStudentIds = new Set(students.map(s => s.id));
 
+                // Fetch Course Outcomes and CoMarks
+                try {
+                    const coRes = await authenticatedFetch(`${API_BASE_URL}/course-outcomes/subject/${subject.id}`);
+                    if (coRes.ok) {
+                        const coData = await coRes.json();
+                        setCourseOutcomes(coData || []);
+                    }
+                    
+                    const coMarksRes = await authenticatedFetch(`${API_BASE_URL}/marks/comarks/subject/${subject.id}`);
+                    if (coMarksRes.ok) {
+                        const coMarksData = await coMarksRes.json();
+                        const initialCoConfig = {};
+                        coMarksData.forEach(cm => {
+                            if (cm.student && cm.courseOutcome) {
+                                const sid = cm.student.id;
+                                const coid = cm.courseOutcome.id;
+                                if (!initialCoConfig[sid]) initialCoConfig[sid] = {};
+                                initialCoConfig[sid][coid] = cm.score;
+                            }
+                        });
+                        setCoMarksConfig(initialCoConfig);
+                    }
+                } catch(e) { console.error("Failed to fetch CO data", e); }
+
                 data.forEach(m => {
                     if (m.student && m.student.id) {
                         const sId = m.student.id;
@@ -1377,13 +1498,23 @@ const FacultyDashboard = () => {
                 if (score !== null && score !== -1 && isNaN(score)) return;
                 if (attVal !== null && attVal !== -1 && isNaN(attVal)) return;
 
+                // Attach CO Scores for this specific CIE Type
+                const relatedCOs = courseOutcomes.filter(co => co.cieType === key.toUpperCase());
+                const studentCoScores = {};
+                relatedCOs.forEach(co => {
+                    if (coMarksConfig[studentId] && coMarksConfig[studentId][co.id] !== undefined) {
+                        studentCoScores[co.id] = parseFloat(coMarksConfig[studentId][co.id]);
+                    }
+                });
+
                 payload.push({
                     studentId: parseInt(studentId),
                     subjectId: selectedSubject.id,
                     iaType: key.toUpperCase(),
                     co1: score,
                     co2: 0,
-                    attendancePercentage: attVal
+                    attendancePercentage: attVal,
+                    coScores: Object.keys(studentCoScores).length > 0 ? studentCoScores : null
                 });
             });
         });
@@ -3000,6 +3131,23 @@ const FacultyDashboard = () => {
                                             {saving ? 'Saving...' : 'Save Draft'}
                                         </button>
 
+                                        {selectedSubject && (
+                                            <button 
+                                                className={styles.saveBtn} 
+                                                onClick={() => {
+                                                    const cieType = selectedCieType === 'all' ? 'CIE1' : selectedCieType.toUpperCase();
+                                                    const existingCOs = courseOutcomes.filter(co => co.cieType === cieType);
+                                                    const usedMarks = existingCOs.reduce((sum, co) => sum + (co.maxMarks || 0), 0);
+                                                    const remainingMarks = Math.max(0, 50 - usedMarks);
+                                                    setCoForm({ name: '', maxMarks: remainingMarks > 0 ? remainingMarks : 0, targetMarks: Math.round(remainingMarks * 0.4), cieType });
+                                                    setShowCoModal(true);
+                                                }} 
+                                                style={{ backgroundColor: '#2563eb', color: 'white' }}
+                                            >
+                                                <AlertCircle size={16} /> + Add CO's
+                                            </button>
+                                        )}
+
                                         <button className={styles.saveBtn} onClick={handleSubmitForApproval} disabled={saving} style={{ backgroundColor: '#059669' }}>
                                             <CheckCircle size={16} /> Submit to HOD
                                         </button>
@@ -3051,16 +3199,42 @@ const FacultyDashboard = () => {
                                                     <th>Sl No</th>
                                                     <th>Reg No</th>
                                                     <th>Student Name</th>
+                                                    
+                                                    {/* CIE 1 */}
+                                                    {['cie1', 'all'].includes(selectedCieType) && courseOutcomes.filter(co => co.cieType === 'CIE1').map(co => (
+                                                        <th key={`th-${co.id}`} style={{ background: '#fef3c7', color: '#b45309' }}>{co.name} (Max: {co.maxMarks})</th>
+                                                    ))}
                                                     <th style={['cie1', 'all'].includes(selectedCieType) ? { background: '#eff6ff', color: '#1d4ed8' } : {}}>CIE-1 (Theory) (50)</th>
                                                     {['cie1', 'all'].includes(selectedCieType) && <th style={{ background: '#f0fdf4', color: '#15803d' }}>Att (%)</th>}
+                                                    
+                                                    {/* CIE 2 */}
+                                                    {['cie2', 'all'].includes(selectedCieType) && courseOutcomes.filter(co => co.cieType === 'CIE2').map(co => (
+                                                        <th key={`th-${co.id}`} style={{ background: '#fef3c7', color: '#b45309' }}>{co.name} (Max: {co.maxMarks})</th>
+                                                    ))}
                                                     <th style={['cie2', 'all'].includes(selectedCieType) ? { background: '#eff6ff', color: '#1d4ed8' } : {}}>Skill Test 1 (Lab) (50)</th>
                                                     {['cie2', 'all'].includes(selectedCieType) && <th style={{ background: '#f0fdf4', color: '#15803d' }}>Att (%)</th>}
+                                                    
+                                                    {/* CIE 3 */}
+                                                    {['cie3', 'all'].includes(selectedCieType) && courseOutcomes.filter(co => co.cieType === 'CIE3').map(co => (
+                                                        <th key={`th-${co.id}`} style={{ background: '#fef3c7', color: '#b45309' }}>{co.name} (Max: {co.maxMarks})</th>
+                                                    ))}
                                                     <th style={['cie3', 'all'].includes(selectedCieType) ? { background: '#eff6ff', color: '#1d4ed8' } : {}}>CIE-2 (Theory) (50)</th>
                                                     {['cie3', 'all'].includes(selectedCieType) && <th style={{ background: '#f0fdf4', color: '#15803d' }}>Att (%)</th>}
+                                                    
+                                                    {/* CIE 4 */}
+                                                    {['cie4', 'all'].includes(selectedCieType) && courseOutcomes.filter(co => co.cieType === 'CIE4').map(co => (
+                                                        <th key={`th-${co.id}`} style={{ background: '#fef3c7', color: '#b45309' }}>{co.name} (Max: {co.maxMarks})</th>
+                                                    ))}
                                                     <th style={['cie4', 'all'].includes(selectedCieType) ? { background: '#eff6ff', color: '#1d4ed8' } : {}}>Skill Test 2 (Lab) (50)</th>
                                                     {['cie4', 'all'].includes(selectedCieType) && <th style={{ background: '#f0fdf4', color: '#15803d' }}>Att (%)</th>}
+                                                    
+                                                    {/* CIE 5 */}
+                                                    {['cie5', 'all'].includes(selectedCieType) && courseOutcomes.filter(co => co.cieType === 'CIE5').map(co => (
+                                                        <th key={`th-${co.id}`} style={{ background: '#fef3c7', color: '#b45309' }}>{co.name} (Max: {co.maxMarks})</th>
+                                                    ))}
                                                     <th style={['cie5', 'all'].includes(selectedCieType) ? { background: '#eff6ff', color: '#1d4ed8' } : {}}>Activity (50)</th>
                                                     {['cie5', 'all'].includes(selectedCieType) && <th style={{ background: '#f0fdf4', color: '#15803d' }}>Att (%)</th>}
+                                                    
                                                     <th>Total (250)</th>
                                                     <th style={{ background: '#fefce8', color: '#854d0e' }}>Average (%)</th>
                                                     <th style={{ background: '#fefce8', color: '#a16207', width: '250px', minWidth: '250px' }}>Remarks</th>
@@ -3121,6 +3295,9 @@ const FacultyDashboard = () => {
                                                                     cieLockStatus={cieLockStatus}
                                                                     calculateAverage={calculateAverage}
                                                                     subjectRole={role}
+                                                                    courseOutcomes={courseOutcomes}
+                                                                    coMarksConfig={coMarksConfig}
+                                                                    setCoMarksConfig={setCoMarksConfig}
                                                                 />
                                                             ))}
                                                             {filteredStudents.length > 0 && (
@@ -4810,6 +4987,148 @@ const FacultyDashboard = () => {
             {activeSection === 'My Profile' && <ProfileModal inline={true} />}
 
             {/* MODALS */}
+            {showCoModal && (
+                <div className={styles.modalOverlay} onClick={() => setShowCoModal(false)}>
+                    <div className={styles.modalContent} onClick={e => e.stopPropagation()} style={{ maxWidth: '520px', width: '90%' }}>
+                        <div className={styles.modalHeader}>
+                            <h2>Configure Course Outcomes</h2>
+                            <button className={styles.closeBtn} onClick={() => setShowCoModal(false)}><X size={20} /></button>
+                        </div>
+                        <div className={styles.modalBody}>
+                            <form onSubmit={async (e) => {
+                                e.preventDefault();
+                                try {
+                                    const payload = { name: coForm.name, maxMarks: coForm.maxMarks, targetMarks: coForm.targetMarks, cieType: coForm.cieType };
+                                    const res = await authenticatedFetch(`${API_BASE_URL}/course-outcomes/subject/${selectedSubject.id}`, {
+                                        method: 'POST',
+                                        body: JSON.stringify(payload)
+                                    });
+                                    if (res.ok) {
+                                        const newCO = await res.json();
+                                        setCourseOutcomes(prev => [...prev, newCO]);
+                                        showToast('Course Outcome Added successfully!', 'success');
+                                        // Auto-calculate remaining marks for next CO
+                                        const existingCOs = courseOutcomes.filter(co => co.cieType === coForm.cieType);
+                                        const usedMarks = existingCOs.reduce((sum, co) => sum + (co.maxMarks || 0), 0) + (coForm.maxMarks || 0);
+                                        const remainingMarks = Math.max(0, 50 - usedMarks);
+                                        setCoForm({ name: '', maxMarks: remainingMarks, targetMarks: Math.round(remainingMarks * 0.4), cieType: coForm.cieType });
+                                    } else {
+                                        showToast('Failed to save CO', 'error');
+                                    }
+                                } catch(err) {
+                                    console.error(err);
+                                    showToast('Error saving CO', 'error');
+                                }
+                            }}>
+                                {/* CIE Type Selector */}
+                                <div style={{ marginBottom: '1rem' }}>
+                                    <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 600, color: '#334155', marginBottom: '0.5rem' }}>Select CIE</label>
+                                    <select 
+                                        value={coForm.cieType || 'CIE1'} 
+                                        onChange={e => {
+                                            const newCieType = e.target.value;
+                                            const existingCOs = courseOutcomes.filter(co => co.cieType === newCieType);
+                                            const usedMarks = existingCOs.reduce((sum, co) => sum + (co.maxMarks || 0), 0);
+                                            const remainingMarks = Math.max(0, 50 - usedMarks);
+                                            setCoForm({...coForm, cieType: newCieType, maxMarks: remainingMarks, targetMarks: Math.round(remainingMarks * 0.4)});
+                                        }}
+                                        style={{ width: '100%', padding: '0.6rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.95rem', background: '#fff' }}
+                                    >
+                                        <option value="CIE1">CIE-1 (Theory)</option>
+                                        <option value="CIE2">Skill Test 1 (Lab)</option>
+                                        <option value="CIE3">CIE-2 (Theory)</option>
+                                        <option value="CIE4">Skill Test 2 (Lab)</option>
+                                        <option value="CIE5">Activity</option>
+                                    </select>
+                                </div>
+
+                                <div style={{ marginBottom: '1rem' }}>
+                                    <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 600, color: '#334155', marginBottom: '0.5rem' }}>CO Name (e.g. CO-1)</label>
+                                    <input 
+                                        type="text" 
+                                        required 
+                                        value={coForm.name} 
+                                        onChange={e => setCoForm({...coForm, name: e.target.value})} 
+                                        style={{ width: '100%', padding: '0.6rem', border: '1px solid #cbd5e1', borderRadius: '8px' }} 
+                                    />
+                                </div>
+                                <div style={{ display: 'flex', gap: '10px' }}>
+                                    <div style={{ flex: 1, marginBottom: '1rem' }}>
+                                        <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 600, color: '#334155', marginBottom: '0.5rem' }}>Max Marks</label>
+                                        <input 
+                                            type="number" 
+                                            required 
+                                            min={1}
+                                            max={(() => {
+                                                const existingCOs = courseOutcomes.filter(co => co.cieType === (coForm.cieType || 'CIE1'));
+                                                const usedMarks = existingCOs.reduce((sum, co) => sum + (co.maxMarks || 0), 0);
+                                                return Math.max(0, 50 - usedMarks);
+                                            })()}
+                                            value={coForm.maxMarks} 
+                                            onChange={e => setCoForm({...coForm, maxMarks: parseInt(e.target.value) || 0})} 
+                                            style={{ width: '100%', padding: '0.6rem', border: '1px solid #cbd5e1', borderRadius: '8px' }} 
+                                        />
+                                        <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '4px' }}>
+                                            Remaining: {(() => {
+                                                const existingCOs = courseOutcomes.filter(co => co.cieType === (coForm.cieType || 'CIE1'));
+                                                const usedMarks = existingCOs.reduce((sum, co) => sum + (co.maxMarks || 0), 0);
+                                                return Math.max(0, 50 - usedMarks);
+                                            })()} / 50
+                                        </div>
+                                    </div>
+                                    <div style={{ flex: 1, marginBottom: '1rem' }}>
+                                        <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 600, color: '#334155', marginBottom: '0.5rem' }}>Target Marks</label>
+                                        <input 
+                                            type="number" 
+                                            required 
+                                            value={coForm.targetMarks} 
+                                            onChange={e => setCoForm({...coForm, targetMarks: parseInt(e.target.value) || 0})} 
+                                            style={{ width: '100%', padding: '0.6rem', border: '1px solid #cbd5e1', borderRadius: '8px' }} 
+                                        />
+                                    </div>
+                                </div>
+                                <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'flex-end' }}>
+                                    <button type="submit" className={styles.saveBtn} disabled={(() => {
+                                        const existingCOs = courseOutcomes.filter(co => co.cieType === (coForm.cieType || 'CIE1'));
+                                        const usedMarks = existingCOs.reduce((sum, co) => sum + (co.maxMarks || 0), 0);
+                                        return usedMarks >= 50;
+                                    })()}>Save CO</button>
+                                </div>
+                            </form>
+                            
+                            {/* Existing COs list */}
+                            {courseOutcomes.filter(co => co.cieType === (coForm.cieType || 'CIE1')).length > 0 && (
+                                <div style={{ marginTop: '2rem' }}>
+                                    <h3 style={{ fontSize: '1rem', color: '#1e40af', borderBottom: '2px solid #bae6fd', paddingBottom: '0.5rem', marginBottom: '1rem' }}>Active COs for {coForm.cieType || 'CIE1'}</h3>
+                                    {courseOutcomes.filter(co => co.cieType === (coForm.cieType || 'CIE1')).map(co => (
+                                        <div key={co.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', marginBottom: '0.5rem', alignItems: 'center' }}>
+                                            <div>
+                                                <strong style={{ color: '#0f172a' }}>{co.name}</strong>
+                                                <div style={{ fontSize: '0.8rem', color: '#64748b' }}>Max: {co.maxMarks} | Target: {co.targetMarks}</div>
+                                            </div>
+                                            <button 
+                                                onClick={async () => {
+                                                    try {
+                                                        const res = await authenticatedFetch(`${API_BASE_URL}/course-outcomes/${co.id}`, { method: 'DELETE' });
+                                                        if (res.ok) {
+                                                            setCourseOutcomes(prev => prev.filter(c => c.id !== co.id));
+                                                            showToast('CO deleted');
+                                                        }
+                                                    } catch(e) {}
+                                                }}
+                                                style={{ padding: '0.4rem', border: 'none', background: '#fee2e2', color: '#ef4444', borderRadius: '6px', cursor: 'pointer' }}
+                                            >
+                                                <Trash2 size={16} />
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {renderStudentProfileModal()}
             {renderUploadModal()}
             {showMenteeModal && (

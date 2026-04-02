@@ -4,6 +4,10 @@ import com.example.ia.entity.CieMark;
 import com.example.ia.entity.Student;
 import com.example.ia.entity.Subject;
 import com.example.ia.repository.CieMarkRepository;
+import com.example.ia.repository.CoMarkRepository;
+import com.example.ia.repository.CourseOutcomeRepository;
+import com.example.ia.entity.CoMark;
+import com.example.ia.entity.CourseOutcome;
 import com.example.ia.repository.StudentRepository;
 import com.example.ia.repository.SubjectRepository;
 import com.example.ia.entity.Notification;
@@ -42,6 +46,16 @@ public class MarksService {
     @Autowired
     private UnlockRequestRepository unlockRequestRepository;
 
+    @Autowired
+    private CoMarkRepository coMarkRepository;
+
+    @Autowired
+    private CourseOutcomeRepository courseOutcomeRepository;
+
+    public List<CoMark> getCoMarksBySubject(Long subjectId) {
+        return coMarkRepository.findByCourseOutcome_Subject_Id(subjectId);
+    }
+
     @Transactional
     public void submitMarks(Long subjectId, String cieType, String facultyUsername) {
         // Get the faculty's allowed student IDs (only their assigned sections)
@@ -72,7 +86,7 @@ public class MarksService {
     }
 
     @Transactional
-    public void updateBatchMarks(List<CieMark> marksPayload, boolean isHod, String currentUsername) {
+    public void updateBatchMarks(List<CieMark> marksPayload, List<com.example.ia.payload.request.MarkUpdateDto> rawDtos, boolean isHod, String currentUsername) {
         java.util.List<String> changeDetails = new java.util.ArrayList<>();
         String subjectName = "";
         String subjectDepartment = "";
@@ -183,7 +197,34 @@ public class MarksService {
             cieMarkRepository.saveAll(toSave);
         }
 
-        if (isHod && !changeDetails.isEmpty()) {
+        // --- Save CoMarks (Course Outcomes) ---
+        List<CoMark> coMarksToSave = new java.util.ArrayList<>();
+        if (rawDtos != null) {
+            for (com.example.ia.payload.request.MarkUpdateDto dto : rawDtos) {
+                if (dto.getCoScores() != null && !dto.getCoScores().isEmpty() && dto.getStudentId() != null) {
+                    Student student = studentRepository.findById(dto.getStudentId()).orElse(null);
+                    if (student != null) {
+                        for (java.util.Map.Entry<Long, Double> entry : dto.getCoScores().entrySet()) {
+                            Long coId = entry.getKey();
+                            Double score = entry.getValue();
+                            CourseOutcome co = courseOutcomeRepository.findById(coId).orElse(null);
+                            if (co != null) {
+                                // Find if existing CoMark for this student and CO exists
+                                List<CoMark> existingList = coMarkRepository.findByStudent_IdAndCourseOutcome_Id(student.getId(), coId);
+                                CoMark coMark = existingList.isEmpty() ? new CoMark() : existingList.get(0);
+                                coMark.setStudent(student);
+                                coMark.setCourseOutcome(co);
+                                coMark.setScore(score);
+                                coMarksToSave.add(coMark);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (!coMarksToSave.isEmpty()) {
+            coMarkRepository.saveAll(coMarksToSave);
+        }        if (isHod && !changeDetails.isEmpty()) {
             String message = "HOD (" + currentUsername + ") updated marks for " + subjectName + ":\n" + String.join("\n", changeDetails);
 
             // Notify Principal

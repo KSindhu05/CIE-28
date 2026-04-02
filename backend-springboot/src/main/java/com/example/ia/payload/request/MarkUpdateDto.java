@@ -7,6 +7,7 @@ public class MarkUpdateDto {
     private Double co1; // Marks
     private Double co2; // Ignored for now
     private Double attendancePercentage;
+    private java.util.Map<Long, Double> coScores;
 
     public MarkUpdateDto() {
     }
@@ -57,5 +58,13 @@ public class MarkUpdateDto {
 
     public void setAttendancePercentage(Double attendancePercentage) {
         this.attendancePercentage = attendancePercentage;
+    }
+
+    public java.util.Map<Long, Double> getCoScores() {
+        return coScores;
+    }
+
+    public void setCoScores(java.util.Map<Long, Double> coScores) {
+        this.coScores = coScores;
     }
 }
