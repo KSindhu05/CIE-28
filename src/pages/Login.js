@@ -34,7 +34,7 @@ const Login = () => {
         "CIE Management System for Diploma Education",
         "Track Internal Assessment Marks",
         "Monitor Academic Performance",
-        "Role-Based Access for Students and Faculty"
+        "Role-Based Access for Students,Faculty,HOD and Principal"
     ];
 
     // Initialize Theme

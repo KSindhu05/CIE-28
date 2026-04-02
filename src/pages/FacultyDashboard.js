@@ -4079,7 +4079,7 @@ const FacultyDashboard = () => {
                                                 <div style={{ fontWeight: 600 }}>{item.name}</div>
                                                 <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{item.subject} ({item.cieType})</div>
                                             </td>
-                                            <td style={{ color: activeTabConfig.color, fontWeight: 'bold' }}>{item.score}/50</td>
+                                            <td style={{ color: activeTabConfig.color, fontWeight: 'bold' }}>{item.score === -2 || item.score === -2.0 ? 'AB' : `${item.score}/50`}</td>
                                             <td style={{ fontWeight: '500' }}>{item.attendance != null ? `${item.attendance}%` : 'N/A'}</td>
                                             <td>
                                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>

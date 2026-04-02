@@ -769,12 +769,12 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
         { label: 'Overview', path: '#overview', icon: <LayoutDashboard size={20} />, isActive: activeTab === 'overview', onClick: () => setActiveTab('overview') },
         { label: 'CIE Schedule', path: '#cie-schedule', icon: <Calendar size={20} />, isActive: activeTab === 'cie-schedule', onClick: () => setActiveTab('cie-schedule') },
         { label: 'Add Subjects', path: '#syllabus', icon: <BookOpen size={20} />, isActive: activeTab === 'syllabus', onClick: () => setActiveTab('syllabus') },
-        { label: 'CIA Monitoring', path: '#monitoring', icon: <Activity size={20} />, isActive: activeTab === 'monitoring', onClick: () => setActiveTab('monitoring') },
+        { label: 'CIE Monitoring', path: '#monitoring', icon: <Activity size={20} />, isActive: activeTab === 'monitoring', onClick: () => setActiveTab('monitoring') },
         { label: 'Student Performance', path: '#performance', icon: <TrendingUp size={20} />, isActive: activeTab === 'performance', onClick: () => setActiveTab('performance') },
         { label: 'Faculty Management', path: '#faculty', icon: <Briefcase size={20} />, isActive: activeTab === 'faculty', onClick: () => setActiveTab('faculty'), badge: pendingFacultyRequestsCount || null },
         { label: 'All Students', path: '#all-students', icon: <Users size={20} />, isActive: activeTab === 'all-students', onClick: () => setActiveTab('all-students') },
         { label: 'Student Management', path: '#student-mgmt', icon: <UserPlus size={20} />, isActive: activeTab === 'student-mgmt', onClick: () => setActiveTab('student-mgmt') },
-        { label: 'CIA Approval Panel', path: '#approvals', icon: <CheckCircle size={20} />, isActive: activeTab === 'approvals', onClick: () => setActiveTab('approvals'), badge: pendingApprovals.length || null },
+        { label: 'CIE Approval Panel', path: '#approvals', icon: <CheckCircle size={20} />, isActive: activeTab === 'approvals', onClick: () => setActiveTab('approvals'), badge: pendingApprovals.length || null },
         { label: 'Update Marks', path: '#marks', icon: <PenTool size={20} />, isActive: activeTab === 'update-marks', onClick: () => { setSelectedSubject(null); setSelectedSemester('all'); setActiveTab('update-marks'); } },
         { label: 'My Profile', category: 'Account', path: '#profile', icon: <User size={20} />, isActive: activeTab === 'profile', onClick: () => setActiveTab('profile') },
         {
@@ -2936,7 +2936,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                                         });
                                     });
                                     headers = ['Sl No', 'Reg No', 'Name', 'Section', 'Subject', 'CIE', 'Marks', 'Attendance', 'Remarks', 'Phone'];
-                                    rows = allPerf.map((r, i) => [i + 1, r.regNo, (r.name || '').replace(/,/g, ' '), r.section || 'A', r.subject.replace(/,/g, ' '), r.cieType, `${r.score}/50`, r.att != null ? `${r.att}%` : 'N/A', (r.remarks || '').replace(/,/g, ' '), r.phone]);
+                                    rows = allPerf.map((r, i) => [i + 1, r.regNo, (r.name || '').replace(/,/g, ' '), r.section || 'A', r.subject.replace(/,/g, ' '), r.cieType, `${r.score === -2 || r.score === -2.0 ? 'AB' : r.score}/50`, r.att != null ? `${r.att}%` : 'N/A', (r.remarks || '').replace(/,/g, ' '), r.phone]);
                                     filename = `${dept}_${dlPerfCategory === 'all' ? 'All' : dlPerfCategory}_Performance.csv`;
                                 } else {
                                     headers = ['Sl No', 'Reg No', 'Name', 'Semester', 'Section', 'Email', 'Phone', 'Parent Phone'];
@@ -3833,7 +3833,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                                                         <div style={{ fontWeight: 600 }}>{item.name}</div>
                                                         <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{item.subject} ({item.cieType})</div>
                                                     </td>
-                                                    <td style={{ color: activeConfig.color, fontWeight: 'bold' }}>{item.score}/50</td>
+                                                    <td style={{ color: activeConfig.color, fontWeight: 'bold' }}>{item.score === -2 || item.score === -2.0 ? 'AB' : `${item.score}/50`}</td>
                                                     <td style={{ fontWeight: '500' }}>{item.attendance != null ? `${item.attendance}%` : 'N/A'}</td>
                                                     <td>
                                                         <EditableRemark

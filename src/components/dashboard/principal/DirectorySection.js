@@ -220,7 +220,7 @@ export const DirectorySection = memo(({ departments = [], selectedDept, deptStud
                 ['cie1', 'cie2', 'cie3', 'cie4', 'cie5'].forEach(cieType => {
                     const score = sm[cieType];
                     if (score !== undefined && score !== null && score !== '') {
-                        const scoreNum = score === -2 ? 0 : parseFloat(score);
+                        const scoreNum = score === -2 || score === -2.0 ? -2 : parseFloat(score);
                         const attVal = sm[cieType + '_att'] != null ? parseFloat(sm[cieType + '_att']) : null;
                         const dbRemarks = sm[cieType + '_remarks'] || null;
 
@@ -696,7 +696,7 @@ export const DirectorySection = memo(({ departments = [], selectedDept, deptStud
                                             });
                                         });
                                         headers = ['Sl No', 'Reg No', 'Name', 'Section', 'Subject', 'CIE', 'Marks', 'Attendance', 'Remarks', 'Phone'];
-                                        rows = allPerf.map((r, i) => [i + 1, r.regNo, (r.name || '').replace(/,/g, ' '), r.section || '', r.subject.replace(/,/g, ' '), r.cieType, `${r.score}/50`, r.att != null ? `${r.att}%` : 'N/A', r.remarks.replace(/,/g, ' '), r.phone]);
+                                        rows = allPerf.map((r, i) => [i + 1, r.regNo, (r.name || '').replace(/,/g, ' '), r.section || '', r.subject.replace(/,/g, ' '), r.cieType, `${r.score === -2 || r.score === -2.0 ? 'AB' : r.score}/50`, r.att != null ? `${r.att}%` : 'N/A', r.remarks.replace(/,/g, ' '), r.phone]);
                                         filename = `${dept}_${dlPerfCategory === 'all' ? 'All' : dlPerfCategory}_Performance.csv`;
                                     } else {
                                         headers = ['Sl No', 'Reg No', 'Name', 'Semester', 'Section', 'Department', 'Email', 'Phone', 'Parent Phone'];
@@ -1002,8 +1002,8 @@ export const DirectorySection = memo(({ departments = [], selectedDept, deptStud
                                                                         if (sm.cie2 !== undefined) { grandTotal += parseFloat(sm.cie2); grandCount++; }
                                                                         return (
                                                                             <>
-                                                                                <td style={{ textAlign: 'center', padding: '6px', borderRight: '1px dashed #e2e8f0', color: sm.cie2 !== undefined && sm.cie2 < 20 ? '#ef4444' : '#1e293b', fontWeight: sm.cie2 !== undefined ? 600 : 400, background: '#f8fafc' }}>
-                                                                                    {sm.cie2 !== undefined ? sm.cie2 : '-'}
+                                                                                <td style={{ textAlign: 'center', padding: '6px', borderRight: '1px dashed #e2e8f0', color: sm.cie2 !== undefined && (sm.cie2 === -2 || sm.cie2 < 20) ? '#ef4444' : '#1e293b', fontWeight: sm.cie2 !== undefined ? 600 : 400, background: '#f8fafc' }}>
+                                                                                    {sm.cie2 !== undefined ? (sm.cie2 === -2 || sm.cie2 === -2.0 ? 'AB' : sm.cie2) : '-'}
                                                                                 </td>
                                                                                 <td style={{ textAlign: 'center', padding: '6px', borderRight: '1px solid #cbd5e1', color: '#64748b', fontSize: '0.85rem' }}>
                                                                                     {sm.cie2_att !== undefined ? sm.cie2_att + '%' : '-'}
@@ -1015,8 +1015,8 @@ export const DirectorySection = memo(({ departments = [], selectedDept, deptStud
                                                                         if (sm.cie3 !== undefined) { grandTotal += parseFloat(sm.cie3); grandCount++; }
                                                                         return (
                                                                             <>
-                                                                                <td style={{ textAlign: 'center', padding: '6px', borderRight: '1px dashed #e2e8f0', color: sm.cie3 !== undefined && sm.cie3 < 20 ? '#ef4444' : '#1e293b', fontWeight: sm.cie3 !== undefined ? 600 : 400, background: '#f8fafc' }}>
-                                                                                    {sm.cie3 !== undefined ? sm.cie3 : '-'}
+                                                                                <td style={{ textAlign: 'center', padding: '6px', borderRight: '1px dashed #e2e8f0', color: sm.cie3 !== undefined && (sm.cie3 === -2 || sm.cie3 < 20) ? '#ef4444' : '#1e293b', fontWeight: sm.cie3 !== undefined ? 600 : 400, background: '#f8fafc' }}>
+                                                                                    {sm.cie3 !== undefined ? (sm.cie3 === -2 || sm.cie3 === -2.0 ? 'AB' : sm.cie3) : '-'}
                                                                                 </td>
                                                                                 <td style={{ textAlign: 'center', padding: '6px', borderRight: '1px solid #cbd5e1', color: '#64748b', fontSize: '0.85rem' }}>
                                                                                     {sm.cie3_att !== undefined ? sm.cie3_att + '%' : '-'}
@@ -1028,8 +1028,8 @@ export const DirectorySection = memo(({ departments = [], selectedDept, deptStud
                                                                         if (sm.cie4 !== undefined) { grandTotal += parseFloat(sm.cie4); grandCount++; }
                                                                         return (
                                                                             <>
-                                                                                <td style={{ textAlign: 'center', padding: '6px', borderRight: '1px dashed #e2e8f0', color: sm.cie4 !== undefined && sm.cie4 < 20 ? '#ef4444' : '#1e293b', fontWeight: sm.cie4 !== undefined ? 600 : 400, background: '#f8fafc' }}>
-                                                                                    {sm.cie4 !== undefined ? sm.cie4 : '-'}
+                                                                                <td style={{ textAlign: 'center', padding: '6px', borderRight: '1px dashed #e2e8f0', color: sm.cie4 !== undefined && (sm.cie4 === -2 || sm.cie4 < 20) ? '#ef4444' : '#1e293b', fontWeight: sm.cie4 !== undefined ? 600 : 400, background: '#f8fafc' }}>
+                                                                                    {sm.cie4 !== undefined ? (sm.cie4 === -2 || sm.cie4 === -2.0 ? 'AB' : sm.cie4) : '-'}
                                                                                 </td>
                                                                                 <td style={{ textAlign: 'center', padding: '6px', borderRight: '1px solid #cbd5e1', color: '#64748b', fontSize: '0.85rem' }}>
                                                                                     {sm.cie4_att !== undefined ? sm.cie4_att + '%' : '-'}
@@ -1041,8 +1041,8 @@ export const DirectorySection = memo(({ departments = [], selectedDept, deptStud
                                                                         if (sm.cie5 !== undefined) { grandTotal += parseFloat(sm.cie5); grandCount++; }
                                                                         return (
                                                                             <>
-                                                                                <td style={{ textAlign: 'center', padding: '6px', borderRight: '1px dashed #e2e8f0', color: sm.cie5 !== undefined && sm.cie5 < 20 ? '#ef4444' : '#1e293b', fontWeight: sm.cie5 !== undefined ? 600 : 400, background: '#f8fafc' }}>
-                                                                                    {sm.cie5 !== undefined ? sm.cie5 : '-'}
+                                                                                <td style={{ textAlign: 'center', padding: '6px', borderRight: '1px dashed #e2e8f0', color: sm.cie5 !== undefined && (sm.cie5 === -2 || sm.cie5 < 20) ? '#ef4444' : '#1e293b', fontWeight: sm.cie5 !== undefined ? 600 : 400, background: '#f8fafc' }}>
+                                                                                    {sm.cie5 !== undefined ? (sm.cie5 === -2 || sm.cie5 === -2.0 ? 'AB' : sm.cie5) : '-'}
                                                                                 </td>
                                                                                 <td style={{ textAlign: 'center', padding: '6px', borderRight: '1px solid #cbd5e1', color: '#64748b', fontSize: '0.85rem' }}>
                                                                                     {sm.cie5_att !== undefined ? sm.cie5_att + '%' : '-'}
@@ -1098,31 +1098,31 @@ export const DirectorySection = memo(({ departments = [], selectedDept, deptStud
 
                                                         {['cie1', 'all'].includes(selectedCieType) && (
                                                             <React.Fragment>
-                                                                <td style={{ textAlign: 'center', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', fontWeight: 600 }}>{sm.cie1 !== undefined ? sm.cie1 : '-'}</td>
+                                                                <td style={{ textAlign: 'center', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', fontWeight: 600 }}>{sm.cie1 !== undefined ? (sm.cie1 === -2 || sm.cie1 === -2.0 ? 'AB' : sm.cie1) : '-'}</td>
                                                                 <td style={{ textAlign: 'center', borderRight: '1px solid #e2e8f0', borderBottom: '1px solid #e2e8f0', color: '#64748b' }}>{sm.cie1_att !== undefined ? sm.cie1_att + '%' : '-'}</td>
                                                             </React.Fragment>
                                                         )}
                                                         {['cie2', 'all'].includes(selectedCieType) && (
                                                             <React.Fragment>
-                                                                <td style={{ textAlign: 'center', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', fontWeight: 600 }}>{sm.cie2 !== undefined ? sm.cie2 : '-'}</td>
+                                                                <td style={{ textAlign: 'center', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', fontWeight: 600 }}>{sm.cie2 !== undefined ? (sm.cie2 === -2 || sm.cie2 === -2.0 ? 'AB' : sm.cie2) : '-'}</td>
                                                                 <td style={{ textAlign: 'center', borderRight: '1px solid #e2e8f0', borderBottom: '1px solid #e2e8f0', color: '#64748b' }}>{sm.cie2_att !== undefined ? sm.cie2_att + '%' : '-'}</td>
                                                             </React.Fragment>
                                                         )}
                                                         {['cie3', 'all'].includes(selectedCieType) && (
                                                             <React.Fragment>
-                                                                <td style={{ textAlign: 'center', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', fontWeight: 600 }}>{sm.cie3 !== undefined ? sm.cie3 : '-'}</td>
+                                                                <td style={{ textAlign: 'center', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', fontWeight: 600 }}>{sm.cie3 !== undefined ? (sm.cie3 === -2 || sm.cie3 === -2.0 ? 'AB' : sm.cie3) : '-'}</td>
                                                                 <td style={{ textAlign: 'center', borderRight: '1px solid #e2e8f0', borderBottom: '1px solid #e2e8f0', color: '#64748b' }}>{sm.cie3_att !== undefined ? sm.cie3_att + '%' : '-'}</td>
                                                             </React.Fragment>
                                                         )}
                                                         {['cie4', 'all'].includes(selectedCieType) && (
                                                             <React.Fragment>
-                                                                <td style={{ textAlign: 'center', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', fontWeight: 600 }}>{sm.cie4 !== undefined ? sm.cie4 : '-'}</td>
+                                                                <td style={{ textAlign: 'center', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', fontWeight: 600 }}>{sm.cie4 !== undefined ? (sm.cie4 === -2 || sm.cie4 === -2.0 ? 'AB' : sm.cie4) : '-'}</td>
                                                                 <td style={{ textAlign: 'center', borderRight: '1px solid #e2e8f0', borderBottom: '1px solid #e2e8f0', color: '#64748b' }}>{sm.cie4_att !== undefined ? sm.cie4_att + '%' : '-'}</td>
                                                             </React.Fragment>
                                                         )}
                                                         {['cie5', 'all'].includes(selectedCieType) && (
                                                             <React.Fragment>
-                                                                <td style={{ textAlign: 'center', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', fontWeight: 600 }}>{sm.cie5 !== undefined ? sm.cie5 : '-'}</td>
+                                                                <td style={{ textAlign: 'center', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', fontWeight: 600 }}>{sm.cie5 !== undefined ? (sm.cie5 === -2 || sm.cie5 === -2.0 ? 'AB' : sm.cie5) : '-'}</td>
                                                                 <td style={{ textAlign: 'center', borderRight: '1px solid #e2e8f0', borderBottom: '1px solid #e2e8f0', color: '#64748b' }}>{sm.cie5_att !== undefined ? sm.cie5_att + '%' : '-'}</td>
                                                             </React.Fragment>
                                                         )}
@@ -1249,7 +1249,7 @@ export const DirectorySection = memo(({ departments = [], selectedDept, deptStud
                                                         </td>
                                                         <td>
                                                             <span style={{ color: activeConfig.color, fontWeight: 'bold' }}>
-                                                                {record.score} {(!record.cieType || record.cieType.toUpperCase() !== 'OVERALL') && !record.score?.toString().includes('%') ? ' / 50' : ''}
+                                                                {record.score === -2 || record.score === -2.0 ? 'AB' : record.score} {(!record.cieType || record.cieType.toUpperCase() !== 'OVERALL') && (!record.score || !record.score.toString().includes('%')) && record.score !== -2 && record.score !== -2.0 ? ' / 50' : ''}
                                                             </span>
                                                         </td>
                                                         <td style={{ fontWeight: 500 }}>
